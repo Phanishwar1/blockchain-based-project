@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}View Donors - BloodChain{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-users me-2 text-primary"></i>Blood Donors
+            </h2>
+            <div class="btn-group">
+                <button class="btn btn-outline-primary btn-sm" onclick="filterDonors('all')">
+                    <i class="fas fa-list me-1"></i>All
+                </button>
+                <button class="btn btn-outline-danger btn-sm" onclick="filterDonors('available')">
+                    <i class="fas fa-heart me-1"></i>Available
+                </button>
+            </div>
+        </div>
+
+        <!-- Search and Filter -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-2">
+                        <input type="text" class="form-control" id="searchDonors" placeholder="Search donors by name or email...">
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <select class="form-select" id="filterBloodGroup">
+                            <option value="">All Blood Groups</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <select class="form-select" id="filterGender">
+                            <option value="">All Genders</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-primary w-100" onclick="searchDonors()">
+                            <i class="fas fa-search me-1"></i>Search
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Donors Grid -->
+        <div class="row" id="donorsGrid">
+            {% if donors %}
+                {% for donor in donors %}
+                <div class="col-xl-4 col-lg-6 mb-4 donor-card" 
+                     data-blood-group="{{ donor.blood_group }}"
+                     data-gender="{{ donor.gender }}"
+                     data-available="{{ 'true' if donor.is_available else 'false' }}">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h5 class="card-title mb-1">{{ donor.name }}</h5>
+                                    <span class="badge blood-group-badge bg-danger">{{ donor.blood_group }}</span>
+                                </div>
+                                <span class="badge bg-{{ 'success' if donor.is_available else 'secondary' }}">
+                                    {{ 'Available' if donor.is_available else 'Not Available' }}
+                                </span>
+                            </div>
+                            
+                            <div class="donor-info mb-3">
+                                <div class="mb-2">
+                                    <i class="fas fa-venus-mars me-2 text-muted"></i>
+                                    <small>{{ donor.gender }}, {{ donor.age }} years</small>
+                                </div>
+                                <div class="mb-2">
+                                    <i class="fas fa-phone me-2 text-muted"></i>
+                                    <small>{{ donor.phone }}</small>
+                                </div>
+                            </div>
+
+                            <div class="donor-actions">
+                                <button class="btn btn-sm btn-outline-primary w-100">
+                                    <i class="fas fa-eye me-1"></i>View Details
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body text-center py-5">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Donors Found</h5>
+                            <p class="text-muted">There are no registered donors in the system.</p>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Donor Statistics -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2 text-info"></i>Donor Statistics
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-2 mb-3">
+                                <div class="border rounded p-3">
+                                    <h4 class="text-primary">{{ donors|length }}</h4>
+                                    <small class="text-muted">Total Donors</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <div class="border rounded p-3">
+                                    <h4 class="text-success">
+                                        {{ donors|selectattr("is_available")|list|length }}
+                                    </h4>
+                                    <small class="text-muted">Available Now</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <div class="border rounded p-3">
+                                    <h4 class="text-info">
+                                        {{ (donors|selectattr("gender", "equalto", "Male")|list|length) }}
+                                    </h4>
+                                    <small class="text-muted">Male Donors</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <div class="border rounded p-3">
+                                    <h4 class="text-info">
+                                        {{ (donors|selectattr("gender", "equalto", "Female")|list|length) }}
+                                    </h4>
+                                    <small class="text-muted">Female Donors</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <div class="border rounded p-3">
+                                    <h4 class="text-warning">
+                                        {{ (donors|selectattr("blood_group", "equalto", "O+")|list|length) }}
+                                    </h4>
+                                    <small class="text-muted">O+ Donors</small>
+                                </div>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <div class="border rounded p-3">
+                                    <h4 class="text-danger">
+                                        {{ (donors|selectattr("blood_group", "equalto", "O-")|list|length) }}
+                                    </h4>
+                                    <small class="text-muted">O- Donors</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterDonors(filter) {
+    const cards = document.querySelectorAll('.donor-card');
+    cards.forEach(card => {
+        if (filter === 'all') {
+            card.style.display = 'block';
+        } else if (filter === 'available') {
+            if (card.dataset.available === 'true') {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        }
+    });
+}
+
+function searchDonors() {
+    const searchTerm = document.getElementById('searchDonors').value.toLowerCase();
+    const bloodGroup = document.getElementById('filterBloodGroup').value;
+    const gender = document.getElementById('filterGender').value;
+    
+    const cards = document.querySelectorAll('.donor-card');
+    cards.forEach(card => {
+        const donorName = card.querySelector('.card-title').textContent.toLowerCase();
+        const donorBloodGroup = card.dataset.bloodGroup;
+        const donorGender = card.dataset.gender;
+        
+        const matchesSearch = donorName.includes(searchTerm) || searchTerm === '';
+        const matchesBloodGroup = bloodGroup === '' || donorBloodGroup === bloodGroup;
+        const matchesGender = gender === '' || donorGender === gender;
+        
+        if (matchesSearch && matchesBloodGroup && matchesGender) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+// Add event listeners for real-time search
+document.getElementById('searchDonors').addEventListener('input', searchDonors);
+document.getElementById('filterBloodGroup').addEventListener('change', searchDonors);
+document.getElementById('filterGender').addEventListener('change', searchDonors);
+</script>
+{% endblock %}

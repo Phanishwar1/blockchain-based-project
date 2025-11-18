@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Hospitals - BloodChain{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-ambulance me-2 text-info"></i>Manage Hospitals
+            </h2>
+            <div class="btn-group">
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center p-3">
+                        <h4>{{ hospitals|length }}</h4>
+                        <small>Total Hospitals</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center p-3">
+                        <h4>{{ hospitals|selectattr('patient_count', 'gt', 0)|list|length }}</h4>
+                        <small>Active Hospitals</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center p-3">
+                        <h4>{{ hospitals|sum(attribute='patient_count') }}</h4>
+                        <small>Total Patients</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center p-3">
+                        <h4>{{ hospitals|selectattr('patient_count', 'equalto', 0)|list|length }}</h4>
+                        <small>Inactive Hospitals</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hospitals Table -->
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list me-2 text-primary"></i>All Registered Hospitals
+                </h5>
+                <span class="badge bg-primary">{{ hospitals|length }} hospitals</span>
+            </div>
+            <div class="card-body">
+                {% if hospitals %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Hospital Name</th>
+                                    <th>Contact Info</th>
+                                    <th>License</th>
+                                    <th>Specialties</th>
+                                    <th>Patients</th>
+                                    <th>Registered</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for hospital in hospitals %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ hospital.name }}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ hospital.email }}</small>
+                                    </td>
+                                    <td>
+                                        <small>
+                                            <i class="fas fa-phone me-1"></i>{{ hospital.phone }}<br>
+                                            <i class="fas fa-map-marker-alt me-1"></i>{{ hospital.address[:30] }}...
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <code>{{ hospital.license_number }}</code>
+                                    </td>
+                                    <td>
+                                        <small>{{ hospital.specialties or 'General' }}</small>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-{{ 'success' if hospital.patient_count > 0 else 'secondary' }}">
+                                            {{ hospital.patient_count }} patients
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small>{{ hospital.created_at[:10] }}</small>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-info" 
+                                                    onclick="viewHospitalDetails({{ hospital.id }})"
+                                                    data-bs-toggle="tooltip" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger" 
+                                                    onclick="deleteHospital({{ hospital.id }}, '{{ hospital.name }}')"
+                                                    data-bs-toggle="tooltip" title="Delete Hospital"
+                                                    {{ 'disabled' if hospital.patient_count > 0 }}>
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                        {% if hospital.patient_count > 0 %}
+                                        <small class="text-danger d-block mt-1">Has patients</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-ambulance fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No Hospitals Found</h5>
+                        <p class="text-muted">No hospitals have registered in the system yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteHospitalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="hospitalName"></strong>?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    This action cannot be undone. All hospital data will be permanently removed.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteHospital">
+                    <i class="fas fa-trash me-1"></i>Delete Hospital
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let hospitalToDelete = null;
+
+function viewHospitalDetails(hospitalId) {
+    // In real implementation, this would show detailed hospital information
+    alert('Hospital details would be shown here for ID: ' + hospitalId);
+}
+
+function deleteHospital(hospitalId, hospitalName) {
+    hospitalToDelete = hospitalId;
+    document.getElementById('hospitalName').textContent = hospitalName;
+    new bootstrap.Modal(document.getElementById('deleteHospitalModal')).show();
+}
+
+document.getElementById('confirmDeleteHospital').addEventListener('click', function() {
+    if (!hospitalToDelete) return;
+    
+    fetch(`/admin/delete_hospital/${hospitalToDelete}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error deleting hospital');
+    });
+});
+
+// Initialize tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

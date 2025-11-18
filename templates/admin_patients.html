@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Patients - BloodChain{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-procedures me-2 text-warning"></i>Manage Patients
+            </h2>
+            <div class="btn-group">
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center p-3">
+                        <h4>{{ patients|length }}</h4>
+                        <small>Total Patients</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center p-3">
+                        <h4>{{ patients|selectattr('status', 'equalto', 'Completed')|list|length }}</h4>
+                        <small>Completed</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center p-3">
+                        <h4>{{ patients|selectattr('status', 'equalto', 'Pending')|list|length }}</h4>
+                        <small>Pending</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-danger text-white">
+                    <div class="card-body text-center p-3">
+                        <h4>{{ patients|selectattr('urgency_level', 'equalto', 'Critical')|list|length }}</h4>
+                        <small>Critical Cases</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Patients Table -->
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list me-2 text-warning"></i>All Patient Records
+                </h5>
+                <span class="badge bg-warning">{{ patients|length }} patients</span>
+            </div>
+            <div class="card-body">
+                {% if patients %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Patient Info</th>
+                                    <th>Blood Requirement</th>
+                                    <th>Hospital</th>
+                                    <th>Urgency</th>
+                                    <th>Status</th>
+                                    <th>Requested</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for patient in patients %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ patient.name }}</strong>
+                                        <br>
+                                        <small class="text-muted">
+                                            {{ patient.age }} years, {{ patient.gender }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <span class="badge blood-group-badge bg-danger">{{ patient.blood_group }}</span>
+                                        <br>
+                                        <strong>{{ patient.required_quantity_ml }} ml</strong>
+                                    </td>
+                                    <td>
+                                        <small>{{ patient.hospital_name }}</small>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-{{ 
+                                            'success' if patient.urgency_level == 'Low' 
+                                            else 'warning' if patient.urgency_level == 'Medium'
+                                            else 'danger' if patient.urgency_level == 'Critical'
+                                            else 'info'
+                                        }}">
+                                            {{ patient.urgency_level }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-{{ 
+                                            'warning' if patient.status == 'Pending'
+                                            else 'success' if patient.status == 'Approved' or patient.status == 'Completed'
+                                            else 'danger'
+                                        }}">
+                                            {{ patient.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small>{{ patient.requested_date[:10] }}</small>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-info" 
+                                                    onclick="viewPatientDetails({{ patient.id }})"
+                                                    data-bs-toggle="tooltip" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <div class="dropdown">
+                                                <button class="btn btn-outline-success dropdown-toggle" 
+                                                        type="button" 
+                                                        data-bs-toggle="dropdown"
+                                                        data-bs-toggle="tooltip" title="Update Status">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    <li><a class="dropdown-item" href="#" onclick="updatePatientStatus({{ patient.id }}, 'Pending')">Mark as Pending</a></li>
+                                                    <li><a class="dropdown-item" href="#" onclick="updatePatientStatus({{ patient.id }}, 'Approved')">Mark as Approved</a></li>
+                                                    <li><a class="dropdown-item" href="#" onclick="updatePatientStatus({{ patient.id }}, 'Completed')">Mark as Completed</a></li>
+                                                    <li><a class="dropdown-item" href="#" onclick="updatePatientStatus({{ patient.id }}, 'Rejected')">Mark as Rejected</a></li>
+                                                </ul>
+                                            </div>
+                                            <button class="btn btn-outline-danger" 
+                                                    onclick="deletePatient({{ patient.id }}, '{{ patient.name }}')"
+                                                    data-bs-toggle="tooltip" title="Delete Patient">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-procedures fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No Patients Found</h5>
+                        <p class="text-muted">No patient records found in the system.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deletePatientModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete patient <strong id="patientName"></strong>?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    This action cannot be undone. Patient record will be permanently removed.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeletePatient">
+                    <i class="fas fa-trash me-1"></i>Delete Patient
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let patientToDelete = null;
+
+function viewPatientDetails(patientId) {
+    // In real implementation, this would show detailed patient information
+    alert('Patient details would be shown here for ID: ' + patientId);
+}
+
+function deletePatient(patientId, patientName) {
+    patientToDelete = patientId;
+    document.getElementById('patientName').textContent = patientName;
+    new bootstrap.Modal(document.getElementById('deletePatientModal')).show();
+}
+
+function updatePatientStatus(patientId, status) {
+    const formData = new FormData();
+    formData.append('status', status);
+    
+    fetch(`/admin/update_patient_status/${patientId}`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error updating patient status');
+    });
+}
+
+document.getElementById('confirmDeletePatient').addEventListener('click', function() {
+    if (!patientToDelete) return;
+    
+    fetch(`/admin/delete_patient/${patientToDelete}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error deleting patient');
+    });
+});
+
+// Initialize tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

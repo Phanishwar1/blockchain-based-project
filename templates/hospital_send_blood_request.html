@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Send Blood Request - BloodChain{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white text-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-tint me-2"></i>Send Blood Request to Admin
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Important:</strong> This request will be sent to system administrators who will coordinate with blood banks to fulfill your requirement.
+                </div>
+
+                <form method="POST" action="{{ url_for('hospital_send_blood_request') }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="blood_group" class="form-label">
+                                <i class="fas fa-tint me-1 text-danger"></i>Blood Group Required
+                            </label>
+                            <select class="form-select" id="blood_group" name="blood_group" required>
+                                <option value="">Select Blood Group</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="quantity" class="form-label">
+                                <i class="fas fa-weight me-1"></i>Quantity Required (ml)
+                            </label>
+                            <input type="number" class="form-control" id="quantity" name="quantity" 
+                                   min="100" step="50" placeholder="e.g., 450" required>
+                            <div class="form-text">Standard unit: 450ml</div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="urgency_level" class="form-label">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Urgency Level
+                            </label>
+                            <select class="form-select" id="urgency_level" name="urgency_level" required>
+                                <option value="Low">Low - Routine requirement</option>
+                                <option value="Medium" selected>Medium - Required within 48 hours</option>
+                                <option value="High">High - Required within 24 hours</option>
+                                <option value="Critical">Critical - Emergency requirement</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="purpose" class="form-label">
+                                <i class="fas fa-stethoscope me-1"></i>Purpose
+                            </label>
+                            <input type="text" class="form-control" id="purpose" name="purpose" 
+                                   placeholder="e.g., Surgery, Emergency, etc.">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="message" class="form-label">
+                            <i class="fas fa-comment me-1"></i>Additional Message (Optional)
+                        </label>
+                        <textarea class="form-control" id="message" name="message" 
+                                  rows="4" placeholder="Any additional information or special requirements..."></textarea>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Note:</strong> 
+                        <ul class="mb-0 mt-2">
+                            <li>Admin will be notified immediately via email</li>
+                            <li>You will receive updates on the request status</li>
+                            <li>For critical emergencies, also contact blood banks directly</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-danger btn-lg">
+                            <i class="fas fa-paper-plane me-1"></i>Send Request to Admin
+                        </button>
+                        <a href="{{ url_for('hospital_dashboard') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Quick Request Templates -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2 text-warning"></i>Quick Request Templates
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6>Emergency Surgery</h6>
+                                <p class="small text-muted">For urgent surgical procedures</p>
+                                <button class="btn btn-sm btn-outline-danger" onclick="loadTemplate('surgery')">Use Template</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6>Accident Emergency</h6>
+                                <p class="small text-muted">For trauma and accident cases</p>
+                                <button class="btn btn-sm btn-outline-danger" onclick="loadTemplate('accident')">Use Template</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function loadTemplate(type) {
+    const templates = {
+        'surgery': {
+            blood_group: 'O+',
+            quantity: 900,
+            urgency_level: 'High',
+            purpose: 'Emergency Cardiac Surgery',
+            message: 'Required for emergency cardiac bypass surgery scheduled for tomorrow. Patient has rare antibodies.'
+        },
+        'accident': {
+            blood_group: 'O-',
+            quantity: 1350,
+            urgency_level: 'Critical',
+            purpose: 'Multiple Trauma Case',
+            message: 'Multiple trauma patient from road accident. Massive blood loss. Universal donor blood required immediately.'
+        }
+    };
+    
+    if (templates[type]) {
+        document.getElementById('blood_group').value = templates[type].blood_group;
+        document.getElementById('quantity').value = templates[type].quantity;
+        document.getElementById('urgency_level').value = templates[type].urgency_level;
+        document.getElementById('purpose').value = templates[type].purpose;
+        document.getElementById('message').value = templates[type].message;
+    }
+}
+
+// Auto-focus on blood group field
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('blood_group').focus();
+});
+</script>
+{% endblock %}
